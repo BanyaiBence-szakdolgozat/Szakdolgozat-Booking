@@ -1,0 +1,14 @@
+{
+    "name": "szakdolgoat-booking",
+    "version": "1.0.0",
+    "private": true,
+    "scripts": {
+        "setup": "node run-all.js --install-only",
+        "db": "node scripts/start-local-db.js",
+        "start": "node run-all.js",
+        "test": "npm test --prefix server"
+        },
+        "engines": {
+            "node": ">=20"
+        }
+}

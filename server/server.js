@@ -1,0 +1,126 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+const MONGO_URI = 'mongodb://127.0.0.1:27017/Booking';
+
+const SERVICES = ['Hajvágás', 'Masszázs', 'Manikűr'];
+
+app.use(express.json());
+app.use(cors());
+
+const AppointmentSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true },
+  date: { type: Date, required: true },
+  service: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now }
+});
+
+const Appointment = mongoose.models.Appointment || mongoose.model('Appointment', AppointmentSchema);
+
+function validateAppointment(body) {
+  const data = body || {};
+  const name = typeof data.name === 'string' ? data.name.trim() : '';
+  const email = typeof data.email === 'string' ? data.email.trim() : '';
+  const service = typeof data.service === 'string' ? data.service.trim() : '';
+  const date = new Date(data.date);
+
+  if (!name) return { error: 'A név megadása kötelező.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Érvénytelen email cím.' };
+  if (!data.date || Number.isNaN(date.getTime())) return { error: 'Érvénytelen dátum.' };
+  if(!SERVICES.includes(service)) return { error: 'Ismeretlen szolgáltatás.' };
+
+  return { value: { name, email, date, service } };
+}
+
+app.get('/', (req, res) => res.send('A szerver fut!'));
+
+app.post('/api/appointments', async (req, res) => {
+  const { error, value } = validateAppointment(req.body);
+  if (error) return res.status(400).json({ error });
+
+  try {
+    const saved = await new Appointment(value).save();
+    console.log("Mentés sikeres:", saved._id.toString());
+    res.status(201).json(saved);
+  } catch (error) {
+    console.error("Hiba mentéskor: ", error.message);
+    res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el'});
+  }
+});
+
+app.get('/api/appointments', async (req, res) => {
+  try {
+    const list = (await Appointment.find()).toSorted({ date: 1 });
+    res.json(list);
+  }
+  catch (err) {
+    console.error('Hiba lekérdezéskor:', err.message);
+    res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el' });
+  }
+});
+
+app.put('/api/appointments/:id', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: 'Érvénytelen azonosító.' });
+  }
+  const { error, value } = validateAppointment(req.body);
+  if (error) return res.status(400).json({ error });
+
+  try {
+    const updated = await Appointment.findByIdAndUpdate(req.params.id, value, {
+      new: true,
+      runValidators: true
+    });
+    if (!updated) return res.status(404).json({ error: 'Nem található ilyen azonosítójú foglalás.' });
+
+    console.log('Sikeres módosítás:', updated._id.toString());
+    res.json(updated);
+  } catch (err) {
+    console.error('Hiba módosításkor:', err.message);
+    res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el.' });
+  }
+});
+
+app.delete('/api/appointments/:id', async (req, res) => {
+ if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ error: 'Érvénytelen azonosító.' });
+ }
+
+ try {
+  const deleted = await Appointment.findByIdAndDelete(req.params.id);
+  if (!deleted) return res.status(404).json({ error: 'Nem található ilyen azonosítójú foglalás.' });
+
+  console.log('Sikeres törlés:', deleted._id.toString());
+  res.json({ message: 'Sikeresen törölve', deletedID: deleted._id });
+ } catch (err) {
+  console.error('Hiba törléskor:', err.message);
+  res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el.' });
+ }
+});
+
+const startServer= async () => {
+  try {
+    console.log('Csatlakozás az adatbázishoz:', MONGO_URI);
+    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000});
+    console.log('MongoDB csatlakoztatva');
+
+    app.listen(PORT, () => {
+      console.log(`Szerver fut: http:/localhost:${PORT}`);
+    });
+  } catch(err) {
+    console.error('KRITIKUS HIBA: az adatbázis nem érhető el', err.message);
+    console.error('Indítsa el a helyi MongoDB-t: npm run db (a projekt gyökerében). Részletek: olvassel.txt');
+    process.exit(1);
+  }
+};
+
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = { app, validateAppointment };
