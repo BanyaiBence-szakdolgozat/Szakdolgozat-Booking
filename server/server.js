@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -8,6 +9,8 @@ const PORT = process.env.PORT || 5000;
 const MONGO_URI = 'mongodb://127.0.0.1:27017/Booking';
 
 const SERVICES = ['Hajvágás', 'Masszázs', 'Manikűr'];
+const ADMIN_PASSWORD = 'admin123';
+const adminTokens = new Set();
 
 app.use(express.json());
 app.use(cors());
@@ -37,7 +40,32 @@ function validateAppointment(body) {
   return { value: { name, email, date, service } };
 }
 
+function requireAdmin(req, res, next) {
+  const header = req.get('Authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!adminTokens.has(token)) {
+    return res.status(401).json({ error: 'Nincs jogosultság. Jelentkezzen be az admin oldalon.' });
+  };
+  next();
+}
+
 app.get('/', (req, res) => res.send('A szerver fut!'));
+
+app.post('/api/login', (req, res) => {
+  const password = req.body && req.body.password;
+  if (password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'Hibás jelszó.' });
+  }
+  const token = crypto.randomBytes(24).toString('hex');
+  adminTokens.add(token);
+  res.json({ token });
+}); 
+
+app.post('/api/logout', requireAdmin, (req, res) => {
+  adminTokens.delete(req.get('Authorization').slice(7));
+  res.json({ message: 'Kijelentkezve' });
+});
+
 
 app.post('/api/appointments', async (req, res) => {
   const { error, value } = validateAppointment(req.body);
@@ -53,9 +81,9 @@ app.post('/api/appointments', async (req, res) => {
   }
 });
 
-app.get('/api/appointments', async (req, res) => {
+app.get('/api/appointments', requireAdmin, async (req, res) => {
   try {
-    const list = (await Appointment.find()).toSorted({ date: 1 });
+    const list = await Appointment.find().sort({ date: 1 });
     res.json(list);
   }
   catch (err) {
@@ -64,7 +92,7 @@ app.get('/api/appointments', async (req, res) => {
   }
 });
 
-app.put('/api/appointments/:id', async (req, res) => {
+app.put('/api/appointments/:id', requireAdmin, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ error: 'Érvénytelen azonosító.' });
   }
@@ -86,7 +114,7 @@ app.put('/api/appointments/:id', async (req, res) => {
   }
 });
 
-app.delete('/api/appointments/:id', async (req, res) => {
+app.delete('/api/appointments/:id', requireAdmin, async (req, res) => {
  if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ error: 'Érvénytelen azonosító.' });
  }
