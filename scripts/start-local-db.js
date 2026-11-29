@@ -33,8 +33,8 @@ if (!command) {
         process.exit(1);
 }
 
-console.log('Adatmappa: ${dbPath}');
-console.log('A MongoDB a 27017-es porton fut. Leállítás Ctrl+C\b');
+console.log(`Adatmappa: ${dbPath}`);
+console.log('A MongoDB a 27017-es porton fut. Leállítás Ctrl+C');
 
 const child = spawn(command, ['--dbpath', dbPath, '--bind_ip', '127.0.0.1', '--port', '27017'], { stdio: 'inherit'});
 child.on('error', (err) => {

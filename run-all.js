@@ -17,6 +17,11 @@ function install(dir) {
     return result.status === 0;
 }
 
+if (installOnly) {
+    console.log('A függőségek telepítése sikeres.');
+    process.exit(0);
+}
+
 for (const dir of parts) {
     if (!install(dir)) {
         console.error(`\nHIBA: a(z) ${dir} függőségeinek telepítése nem sikerült. Ellenőrizze az internetkapcsolatot vagy másolja be a node_modules mappát. (Részletek: olvassel.txt)`);
@@ -30,19 +35,22 @@ let stopping = false;
 function stopAll() {
     if(stopping) return;
     stopping = true;
+
     for (const child of children) {
         if (process.platform === 'win32') {
             spawnSync(`taskkill /pid ${child.pid} /T /F`, {
             shell: true, stdio: 'ignore'});
     } else {
-        try { process.kill(-child.pid, 'SIGTERM'); } catch(e) { /* már leállt */}
+        try { process.kill(-child.pid, 'SIGTERM');
+        } catch(e) { /* már leállt */}
     }
 }
+
  setTimeout(() => process.exit(0), 500);
 }
 
 for (const dir of parts) {
-    const child = spawn( 'npm start', { cwd: path.join(root, dir), shell: true, studio: 'inherit', detached: process.platform !== 'win32' });
+    const child = spawn( 'npm start', { cwd: path.join(root, dir), shell: true, stdio: 'inherit', detached: process.platform !== 'win32' });
     children.push(child);
     child.on('exit', (code) => {
         if (!stopping) {

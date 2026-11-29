@@ -20,10 +20,12 @@ const AppointmentSchema = new mongoose.Schema({
   email: { type: String, required: true },
   date: { type: Date, required: true },
   service: { type: String, required: true },
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now },
 });
 
-const Appointment = mongoose.models.Appointment || mongoose.model('Appointment', AppointmentSchema);
+const Appointment =
+  mongoose.models.Appointment ||
+  mongoose.model('Appointment', AppointmentSchema);
 
 function validateAppointment(body) {
   const data = body || {};
@@ -33,9 +35,11 @@ function validateAppointment(body) {
   const date = new Date(data.date);
 
   if (!name) return { error: 'A név megadása kötelező.' };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Érvénytelen email cím.' };
-  if (!data.date || Number.isNaN(date.getTime())) return { error: 'Érvénytelen dátum.' };
-  if(!SERVICES.includes(service)) return { error: 'Ismeretlen szolgáltatás.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return { error: 'Érvénytelen email cím.' };
+  if (!data.date || Number.isNaN(date.getTime()))
+    return { error: 'Érvénytelen dátum.' };
+  if (!SERVICES.includes(service)) return { error: 'Ismeretlen szolgáltatás.' };
 
   return { value: { name, email, date, service } };
 }
@@ -44,8 +48,10 @@ function requireAdmin(req, res, next) {
   const header = req.get('Authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!adminTokens.has(token)) {
-    return res.status(401).json({ error: 'Nincs jogosultság. Jelentkezzen be az admin oldalon.' });
-  };
+    return res
+      .status(401)
+      .json({ error: 'Nincs jogosultság. Jelentkezzen be az admin oldalon.' });
+  }
   next();
 }
 
@@ -59,13 +65,12 @@ app.post('/api/login', (req, res) => {
   const token = crypto.randomBytes(24).toString('hex');
   adminTokens.add(token);
   res.json({ token });
-}); 
+});
 
 app.post('/api/logout', requireAdmin, (req, res) => {
   adminTokens.delete(req.get('Authorization').slice(7));
   res.json({ message: 'Kijelentkezve' });
 });
-
 
 app.post('/api/appointments', async (req, res) => {
   const { error, value } = validateAppointment(req.body);
@@ -73,11 +78,11 @@ app.post('/api/appointments', async (req, res) => {
 
   try {
     const saved = await new Appointment(value).save();
-    console.log("Mentés sikeres:", saved._id.toString());
+    console.log('Mentés sikeres:', saved._id.toString());
     res.status(201).json(saved);
   } catch (error) {
-    console.error("Hiba mentéskor: ", error.message);
-    res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el'});
+    console.error('Hiba mentéskor: ', error.message);
+    res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el' });
   }
 });
 
@@ -85,8 +90,7 @@ app.get('/api/appointments', requireAdmin, async (req, res) => {
   try {
     const list = await Appointment.find().sort({ date: 1 });
     res.json(list);
-  }
-  catch (err) {
+  } catch (err) {
     console.error('Hiba lekérdezéskor:', err.message);
     res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el' });
   }
@@ -102,9 +106,12 @@ app.put('/api/appointments/:id', requireAdmin, async (req, res) => {
   try {
     const updated = await Appointment.findByIdAndUpdate(req.params.id, value, {
       new: true,
-      runValidators: true
+      runValidators: true,
     });
-    if (!updated) return res.status(404).json({ error: 'Nem található ilyen azonosítójú foglalás.' });
+    if (!updated)
+      return res
+        .status(404)
+        .json({ error: 'Nem található ilyen azonosítójú foglalás.' });
 
     console.log('Sikeres módosítás:', updated._id.toString());
     res.json(updated);
@@ -115,36 +122,59 @@ app.put('/api/appointments/:id', requireAdmin, async (req, res) => {
 });
 
 app.delete('/api/appointments/:id', requireAdmin, async (req, res) => {
- if (!mongoose.isValidObjectId(req.params.id)) {
+  if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ error: 'Érvénytelen azonosító.' });
- }
+  }
 
- try {
-  const deleted = await Appointment.findByIdAndDelete(req.params.id);
-  if (!deleted) return res.status(404).json({ error: 'Nem található ilyen azonosítójú foglalás.' });
+  try {
+    const deleted = await Appointment.findByIdAndDelete(req.params.id);
+    if (!deleted)
+      return res
+        .status(404)
+        .json({ error: 'Nem található ilyen azonosítójú foglalás.' });
 
-  console.log('Sikeres törlés:', deleted._id.toString());
-  res.json({ message: 'Sikeresen törölve', deletedID: deleted._id });
- } catch (err) {
-  console.error('Hiba törléskor:', err.message);
-  res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el.' });
- }
+    console.log('Sikeres törlés:', deleted._id.toString());
+    res.json({ message: 'Sikeresen törölve', deletedID: deleted._id });
+  } catch (err) {
+    console.error('Hiba törléskor:', err.message);
+    res.status(503).json({ error: 'Az adatbázis jelenleg nem érhető el.' });
+  }
 });
 
-const startServer= async () => {
-  try {
-    console.log('Csatlakozás az adatbázishoz:', MONGO_URI);
-    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000});
-    console.log('MongoDB csatlakoztatva');
+const RETRY_DELAY_MS = 5000;
 
-    app.listen(PORT, () => {
-      console.log(`Szerver fut: http:/localhost:${PORT}`);
-    });
-  } catch(err) {
-    console.error('KRITIKUS HIBA: az adatbázis nem érhető el', err.message);
-    console.error('Indítsa el a helyi MongoDB-t: npm run db (a projekt gyökerében). Részletek: olvassel.txt');
-    process.exit(1);
+async function connectWithRetry() {
+  while (mongoose.connection.readyState !== 1) {
+    try {
+      await mongoose.connect(MONGO_URI, {
+        serverSelectionTimeoutMS: 3000,
+      });
+
+      console.log('MongoDB csatlakoztatva.');
+      return;
+    } catch (err) {
+      console.error('Az adatbázis nem érhető el.');
+      console.log('Újrapróbálkozás 5 másodperc múlva.');
+
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
   }
+}
+
+mongoose.connection.on('disconnected', () => {
+  console.log('Megszakadt az adatbázis-kapcsolat.');
+});
+
+mongoose.connection.on('reconnected', () => {
+  console.log('Az adatbázis újracsatlakoztatva.');
+});
+
+const startServer = () => {
+  app.listen(PORT, () => {
+    console.log(`Szerver fut: http://localhost:${PORT}`);
+  });
+
+  connectWithRetry();
 };
 
 if (require.main === module) {
