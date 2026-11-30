@@ -2,5 +2,8 @@ node_modules/
 client/build/
 data/
 mongodb/
+node/
 .vscode/
 *.log
+.env
+.env.local
