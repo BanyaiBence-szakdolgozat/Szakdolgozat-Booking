@@ -17,6 +17,8 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 const adminTokens = new Set();
 
 mongoose.set("bufferCommands", false);
+mongoose.set("autoCreate", false);
+mongoose.set("autoIndex", false);
 
 app.use(express.json());
 app.use(
@@ -33,9 +35,23 @@ const AppointmentSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+AppointmentSchema.index({ date: 1, service: 1 }, { unique: true });
+
 const Appointment =
   mongoose.models.Appointment ||
   mongoose.model("Appointment", AppointmentSchema);
+
+let bookingIndexReady = false;
+
+app.use("/api/appointments", (req, res, next) => {
+  if (["POST", "PUT"].includes(req.method) && !bookingIndexReady) {
+    return res.status(503).json({
+      error: "Az adatbázis előkészítése folyamatban van.",
+    });
+  }
+
+  next();
+});
 
 function validateAppointment(body) {
   const data = body || {};
@@ -66,16 +82,14 @@ function requireAdmin(req, res, next) {
 }
 
 app.get("/api/health", async (req, res) => {
-  if (mongoose.connection.readyState !== 1) {
+  if (mongoose.connection.readyState !== 1 || !bookingIndexReady) {
     return res.status(503).json({
       status: "unavailable",
       database: "disconnected",
     });
   }
-
   try {
     await mongoose.connection.db.admin().ping();
-
     res.json({
       status: "ok",
       database: "connected",
@@ -105,15 +119,28 @@ app.post("/api/logout", requireAdmin, (req, res) => {
 
 app.post("/api/appointments", async (req, res) => {
   const { error, value } = validateAppointment(req.body);
-  if (error) return res.status(400).json({ error });
-
+  if (error) {
+    return res.status(400).json({ error });
+  }
+  if (value.date.getTime() <= Date.now()) {
+    return res.status(400).json({
+      error: "Csak jövőbeli időpontra lehet foglalni.",
+    });
+  }
   try {
     const saved = await new Appointment(value).save();
     console.log("Mentés sikeres:", saved._id.toString());
     res.status(201).json(saved);
   } catch (error) {
-    console.error("Hiba mentéskor: ", error.message);
-    res.status(503).json({ error: "Az adatbázis jelenleg nem érhető el" });
+    if (error.code === 11000) {
+      return res.status(409).json({
+        error: "Ez az időpont már foglalt a kiválasztott szolgáltatásra.",
+      });
+    }
+    console.error("Hiba mentéskor:", error.message);
+    res.status(503).json({
+      error: "Az adatbázis jelenleg nem érhető el.",
+    });
   }
 });
 
@@ -129,26 +156,51 @@ app.get("/api/appointments", requireAdmin, async (req, res) => {
 
 app.put("/api/appointments/:id", requireAdmin, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
-    return res.status(400).json({ error: "Érvénytelen azonosító." });
+    return res.status(400).json({
+      error: "Érvénytelen azonosító.",
+    });
   }
   const { error, value } = validateAppointment(req.body);
-  if (error) return res.status(400).json({ error });
-
+  if (error) {
+    return res.status(400).json({ error });
+  }
   try {
+    const existing = await Appointment.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({
+        error: "Nem található ilyen azonosítójú foglalás.",
+      });
+    }
+    const dateChanged = existing.date.getTime() !== value.date.getTime();
+
+    if (dateChanged && value.date.getTime() <= Date.now()) {
+      return res.status(400).json({
+        error: "A foglalás nem helyezhető át múltbeli időpontra.",
+      });
+    }
+
     const updated = await Appointment.findByIdAndUpdate(req.params.id, value, {
       new: true,
       runValidators: true,
     });
-    if (!updated)
-      return res
-        .status(404)
-        .json({ error: "Nem található ilyen azonosítójú foglalás." });
+    if (!updated) {
+      return res.status(404).json({
+        error: "Nem található ilyen azonosítójú foglalás.",
+      });
+    }
 
     console.log("Sikeres módosítás:", updated._id.toString());
     res.json(updated);
-  } catch (err) {
-    console.error("Hiba módosításkor:", err.message);
-    res.status(503).json({ error: "Az adatbázis jelenleg nem érhető el." });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        error: "Ez az időpont már foglalt a kiválasztott szolgáltatásra.",
+      });
+    }
+    console.error("Hiba módosításkor:", error.message);
+    res.status(503).json({
+      error: "Az adatbázis jelenleg nem érhető el.",
+    });
   }
 });
 
@@ -209,15 +261,18 @@ async function connectWithRetry() {
       });
 
       console.log("MongoDB csatlakoztatva.");
-      return;
+      break;
     } catch (error) {
       console.error("Az adatbázis nem érhető el:", error.message);
-
       console.log("Újrapróbálkozás 5 másodperc múlva.");
-
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
     }
   }
+  await mongoose.connection.db
+    .collection(Appointment.collection.name)
+    .createIndex({ date: 1, service: 1 }, { unique: true });
+  bookingIndexReady = true;
+  console.log("Az adatbázisindexek rendelkezésre állnak.");
 }
 
 mongoose.connection.on("disconnected", () => {
@@ -236,7 +291,10 @@ const startServer = () => {
   const server = app.listen(PORT, HOST, () => {
     console.log(`Szerver fut: http://${HOST}:${PORT}`);
 
-    connectWithRetry();
+    connectWithRetry().catch((error) => {
+      console.error("Az adatbázis előkészítése sikertelen:", error.message);
+      process.exit(1);
+    });
   });
 
   server.on("error", (error) => {
