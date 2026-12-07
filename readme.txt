@@ -1,75 +1,69 @@
-﻿IDŐPONTFOGLALÓ RENDSZER
-==============================
+﻿APPOINTMENT BOOKING SYSTEM – RUNNING INSTRUCTIONS
+Author: Bányai Bence, 2026
+Source code: https://github.com/BanyaiBence-szakdolgozat/Szakdolgozat-Booking
 
-Készítette: Bányai Bence
+1. INITIAL SETUP
 
-1. AZ ALKALMAZÁS ELŐKÉSZÍTÉSE
+On GitHub, select Code > Download ZIP and extract the project into a writable folder.
 
-Töltse le a Node.js Windows x64 ZIP-változatát (legalább 22.12.0) az alábbi oldalról:
-
+Download the Node.js Windows x64 ZIP package (declared project minimum: 22.12.0):
 https://nodejs.org/en/download/
+Extract the entire contents of the inner distribution folder into the project's node folder.
 
-A teljes csomag tartalmát helyezze a projekt gyökérkönyvtárában létrehozott node mappába.
-
-Töltse le a MongoDB Community Server Windows x64 ZIP-változatát az alábbi oldalról:
-
+Download the MongoDB Community Server Windows x64 ZIP package:
 https://www.mongodb.com/try/download/community
+Extract the contents of the inner distribution folder into the project's mongodb folder. No separate MongoDB installation or startup is required.
 
-A csomag tartalmát helyezze a projekt gyökérkönyvtárában létrehozott mongodb mappába.
+The following paths must exist in the project root:
+  node/node.exe
+  node/npm.cmd
+  mongodb/bin/mongod.exe
+  inditas.bat
+  run-all.js
+  package.json
 
-A futtatható állományok elérési útvonala:
+With VS Code: open the project folder and select Terminal > New Terminal (PowerShell).
+Without VS Code: open the project folder in File Explorer, type powershell in the address bar and press Enter.
 
-- node/node.exe
-- mongodb/bin/mongod.exe
-
-**Visual Studio Code használata esetén:**
-
-Nyissa meg a projekt gyökérkönyvtárát a Visual Studio Code-ban, majd a Terminal → New Terminal menüpont segítségével nyisson egy PowerShell-terminált.
-
-**Visual Studio Code nélkül:**
-
-Nyissa meg a projekt gyökérkönyvtárát a Windows Fájlkezelőben, írja be a címsorba a powershell parancsot, majd nyomja meg az Enter billentyűt.
-
-Mindkét esetben futtassa a következő parancsokat a PowerShell-terminálban:
+Run these two commands:
 
 $env:Path = "$PWD\node;$env:Path"
-
 npm.cmd run setup
 
-A parancs telepíti a szükséges függőségeket és elkészíti a React alkalmazás futtatható változatát. Az előkészítést csak az első indítás előtt szükséges elvégezni.
+This installs dependencies and builds the React application. Internet access is required for initial setup.
 
-2. AZ ALKALMAZÁS INDÍTÁSA
+2. START AND USE
 
-**Visual Studio Code használata esetén:**
-
-A PowerShell-terminálban futtassa a következő parancsot:
+After successful setup, double-click inditas.bat or run this command in PowerShell:
 
 .\inditas.bat
 
-**Visual Studio Code nélkül:**
+The database and server start automatically, and the browser opens.
 
-A projekt gyökérkönyvtárában található inditas.bat fájlt indítsa el dupla kattintással.
+Booking page: http://127.0.0.1:5000/
+Administration: http://127.0.0.1:5000/admin
+Default admin password: admin123
 
-Az alkalmazás automatikusan elindítja a helyi adatbázist és a szervert, majd megnyitja az alapértelmezett webböngészőt.
+Use the public form to book an available future appointment. In the admin view, bookings can be listed, created, edited and deleted. The interface is in Hungarian: Foglalás Rögzítése (Save booking), Szerk. (Edit), Módosítás Mentése (Save changes), Törlés (Delete).
 
-Foglalási felület:
-http://127.0.0.1:5000
+3. STOP AND TROUBLESHOOTING
 
-Adminisztrációs felület:
-http://127.0.0.1:5000/admin
+To stop, press Ctrl+C in the launcher terminal and confirm if prompted. Closing the browser does not stop the server.
+Bookings are stored in data/db. Do not delete this directory if you wish to retain the data.
 
-Adminisztrátori jelszó: admin123
+If the launcher reports a port conflict, check that ports 5000 and 27017 are available. Shut down any previous instance of this project normally; do not stop unrelated processes without permission.
+If dependencies or the React build are missing, repeat the setup commands with Internet access.
 
-3. AZ ALKALMAZÁS LEÁLLÍTÁSA
+The prepared application is intended for local offline operation.
 
-A futtatáshoz használt terminálablakban nyomja meg a Ctrl+C billentyűkombinációt.
+4. VERSIONS
 
-A rögzített foglalások az alkalmazás újraindítása után is megmaradnak.
+Local environment:
+Node.js 26.13.1; npm 11.20.0; MongoDB Community Server 9.0.8;
+Visual Studio Code 1.149.0 (x64).
 
-4. MEGJEGYZÉS
-
-Az első előkészítéshez internetkapcsolat szükséges, ezt követően az alkalmazás internetkapcsolat nélkül is futtatható.
-
-A működéshez nem szükséges Visual Studio Code, külön adatbázisfiók, MongoDB Compass vagy Postman.
-
-Az alkalmazás az 5000-es és a 27017-es portot használja, ezért ezeknek indításkor szabadnak kell lenniük.
+Main dependencies recorded in the package-lock.json files:
+React and React DOM 19.2.3; React Router DOM 7.18.7; Bootstrap 5.3.8;
+Axios 1.13.2; Express.js 5.2.1; Mongoose 9.1.3;
+MongoDB Node.js Driver 7.0.0; CORS 2.8.5; React Scripts 5.0.1;
+Nodemon 3.1.11.

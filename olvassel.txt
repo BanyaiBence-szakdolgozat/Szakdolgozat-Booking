@@ -1,0 +1,69 @@
+﻿IDŐPONTFOGLALÓ RENDSZER – FUTTATÁSI ÚTMUTATÓ
+Készítette: Bányai Bence, 2026
+Forráskód: https://github.com/BanyaiBence-szakdolgozat/Szakdolgozat-Booking
+
+1. ELŐKÉSZÍTÉS
+
+A GitHubon válassza a Code > Download ZIP lehetőséget, majd bontsa ki a projektet egy írható mappába.
+
+Töltse le a Node.js Windows x64 ZIP-csomagját (a projekt deklarált minimuma: 22.12.0):
+https://nodejs.org/en/download/
+A csomag belső könyvtárának teljes tartalmát bontsa ki a projekt node mappájába.
+
+Töltse le a MongoDB Community Server Windows x64 ZIP-csomagját:
+https://www.mongodb.com/try/download/community
+A csomag belső könyvtárának tartalmát bontsa ki a projekt mongodb mappájába. Nem szükséges külön telepíteni vagy elindítani a MongoDB-t.
+
+A projekt gyökérkönyvtárában a következő útvonalak legyenek elérhetők:
+  node/node.exe
+  node/npm.cmd
+  mongodb/bin/mongod.exe
+  inditas.bat
+  run-all.js
+  package.json
+
+VS Code használatával: nyissa meg a projektmappát, majd a Terminal > New Terminal menüpontot (PowerShell).
+VS Code nélkül: a Fájlkezelőben nyissa meg a projektmappát, írja a címsorba, hogy powershell, majd nyomjon Entert.
+
+Futtassa az alábbi két parancsot:
+
+$env:Path = "$PWD\node;$env:Path"
+npm.cmd run setup
+
+A parancs telepíti a függőségeket és elkészíti a React alkalmazás futtatható változatát. Az első előkészítéshez internetkapcsolat szükséges.
+
+2. INDÍTÁS ÉS HASZNÁLAT
+
+A sikeres előkészítés után indítsa el dupla kattintással az inditas.bat fájlt, vagy a PowerShellben futtassa:
+
+.\inditas.bat
+
+Az adatbázis és a szerver automatikusan elindul, majd megnyílik a böngésző.
+
+Foglalási felület: http://127.0.0.1:5000/
+Adminisztráció: http://127.0.0.1:5000/admin
+Alapértelmezett adminisztrátori jelszó: admin123
+
+A publikus űrlapon jövőbeli időpontra rögzíthető foglalás. Az adminisztrációs felületen a foglalások megtekinthetők, létrehozhatók, módosíthatók és törölhetők.
+
+3. LEÁLLÍTÁS ÉS HIBAKERESÉS
+
+Leállítás: a futtató terminálban Ctrl+C, szükség esetén erősítse meg a leállítást.
+A foglalások a data/db mappában tárolódnak, amelyet ne töröljön, ha az adatokat meg kívánja őrizni.
+
+Ha a program foglalt portot jelez, ellenőrizze, hogy az 5000-es és 27017-es port szabad-e. Korábban indított saját példányt szabályosan állítson le, más folyamatot ne állítson le engedély nélkül.
+Hiányzó függőség vagy React build esetén ismételje meg az előkészítő parancsokat internetkapcsolat mellett.
+
+Az előkészített alkalmazás helyi, offline futtatásra készült.
+
+4. VERZIÓK
+
+Helyi környezet:
+Node.js 26.13.1; npm 11.20.0; MongoDB Community Server 9.0.8;
+Visual Studio Code 1.149.0 (x64).
+
+A package-lock.json fájlokban rögzített fő függőségek:
+React és React DOM 19.2.3; React Router DOM 7.18.7; Bootstrap 5.3.8;
+Axios 1.13.2; Express.js 5.2.1; Mongoose 9.1.3;
+MongoDB Node.js Driver 7.0.0; CORS 2.8.5; React Scripts 5.0.1;
+Nodemon 3.1.11.
