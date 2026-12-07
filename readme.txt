@@ -8,11 +8,13 @@ On GitHub, select Code > Download ZIP and extract the project into a writable fo
 
 Download the Node.js Windows x64 ZIP package (declared project minimum: 22.12.0):
 https://nodejs.org/en/download/
-Extract the entire contents of the inner distribution folder into the project's node folder.
+
+Extract the ZIP package, rename the extracted folder (for example, node-v26.14.0-win-x64) to node and place it in the project root directory.
 
 Download the MongoDB Community Server Windows x64 ZIP package:
 https://www.mongodb.com/try/download/community
-Extract the contents of the inner distribution folder into the project's mongodb folder. No separate MongoDB installation or startup is required.
+
+Extract the ZIP package, rename the extracted MongoDB folder (for example, mongodb-win32-x86_64-windows-9.0.8) to mongodb, and place it in the project root directory. No separate MongoDB installation or startup is required.
 
 The following paths must exist in the project root:
   node/node.exe

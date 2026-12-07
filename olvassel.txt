@@ -8,11 +8,13 @@ A GitHubon válassza a Code > Download ZIP lehetőséget, majd bontsa ki a proje
 
 Töltse le a Node.js Windows x64 ZIP-csomagját (a projekt deklarált minimuma: 22.12.0):
 https://nodejs.org/en/download/
-A csomag belső könyvtárának teljes tartalmát bontsa ki a projekt node mappájába.
+
+Bontsa ki a ZIP-csomagot, majd a kibontott mappát (például node-v26.14.0-win-x64) nevezze át node névre és helyezze a projekt gyökérkönyvtárába.
 
 Töltse le a MongoDB Community Server Windows x64 ZIP-csomagját:
 https://www.mongodb.com/try/download/community
-A csomag belső könyvtárának tartalmát bontsa ki a projekt mongodb mappájába. Nem szükséges külön telepíteni vagy elindítani a MongoDB-t.
+
+Bontsa ki a ZIP-csomagot, majd a kibontott MongoDB mappát (például mongodb-win32-x86_64-windows-9.0.8) nevezze át mongodb névre és helyezze a projekt gyökérkönyvtárába. Nem szükséges külön telepíteni vagy elindítani a MongoDB-t.
 
 A projekt gyökérkönyvtárában a következő útvonalak legyenek elérhetők:
   node/node.exe
